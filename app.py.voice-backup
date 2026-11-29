@@ -1,0 +1,155 @@
+from flask import Flask, render_template, request, jsonify
+from dotenv import load_dotenv
+import os
+import shutil
+import time
+import subprocess
+import re
+import json
+
+load_dotenv()
+
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    data = request.get_json() or {}
+    message = data.get("message", "")
+    reply = "Hello! Main NOVA hoon. Aapne kaha: " + message
+    return jsonify({"reply": reply})
+
+def read_cpu_usage():
+    output = subprocess.check_output(
+        ["top", "-b", "-n", "1"],
+        text=True,
+        timeout=3
+    )
+    cpu_line = next(
+        line for line in output.splitlines()
+        if "%cpu" in line.lower()
+    )
+    total_match = re.search(r"(\d+(?:\.\d+)?)%cpu", cpu_line, re.I)
+    idle_match = re.search(r"(\d+(?:\.\d+)?)%idle", cpu_line, re.I)
+
+    if not total_match or not idle_match:
+        raise ValueError("CPU data unavailable")
+
+    total = float(total_match.group(1))
+    idle = float(idle_match.group(1))
+
+    return round(max(0, min(100, (total - idle) / total * 100)), 1) if total else 0
+
+
+@app.route("/system-status")
+def system_status():
+    # CPU usage
+    try:
+        cpu = {"usage_percent": read_cpu_usage()}
+    except Exception:
+        cpu = {"error": "CPU information unavailable"}
+
+    # RAM information from Android/Linux
+    memory = {}
+    try:
+        with open("/proc/meminfo", "r") as file:
+            for line in file:
+                key, value = line.split(":", 1)
+                memory[key] = int(value.strip().split()[0])
+
+        total_ram = memory.get("MemTotal", 0)
+        available_ram = memory.get("MemAvailable", 0)
+        used_ram = total_ram - available_ram
+
+        ram = {
+            "total_gb": round(total_ram / 1048576, 2),
+            "used_gb": round(used_ram / 1048576, 2),
+            "available_gb": round(available_ram / 1048576, 2),
+            "usage_percent": round(used_ram / total_ram * 100, 1)
+            if total_ram else 0
+        }
+    except Exception:
+        ram = {"error": "RAM information unavailable"}
+
+    # Storage information
+    try:
+        disk = shutil.disk_usage(os.path.expanduser("~"))
+        storage = {
+            "total_gb": round(disk.total / 1e9, 1),
+            "used_gb": round(disk.used / 1e9, 1),
+            "free_gb": round(disk.free / 1e9, 1),
+            "usage_percent": round(disk.used / disk.total * 100, 1)
+        }
+    except Exception:
+        storage = {"error": "Storage information unavailable"}
+
+    try:
+        battery = json.loads(subprocess.check_output(["termux-battery-status"], text=True, timeout=5))
+    except Exception:
+        battery = {"error": "Battery information unavailable"}
+
+    return jsonify({
+        "battery": battery,
+        "cpu": cpu,
+        "ram": ram,
+        "storage": storage
+    })
+
+
+@app.route("/memory", methods=["GET", "POST"])
+def memory_api():
+    import sqlite3
+
+    db_path = os.path.join(app.root_path, "nova_memory.db")
+
+    with sqlite3.connect(db_path) as db:
+        db.row_factory = sqlite3.Row
+
+        if request.method == "POST":
+            data = request.get_json() or {}
+            content = str(data.get("content", "")).strip()
+
+            if not content:
+                return jsonify({"error": "Memory content is required"}), 400
+
+            if len(content) > 2000:
+                return jsonify({"error": "Memory is too long"}), 400
+
+            db.execute(
+                "INSERT INTO memories (content) VALUES (?)",
+                (content,)
+            )
+            db.commit()
+            return jsonify({"message": "Memory saved successfully"})
+
+        rows = db.execute(
+            "SELECT id, content, created_at FROM memories ORDER BY id DESC"
+        ).fetchall()
+
+        return jsonify({"memories": [dict(row) for row in rows]})
+
+
+@app.route("/memory/<int:memory_id>", methods=["DELETE"])
+def forget_memory(memory_id):
+    import sqlite3
+
+    db_path = os.path.join(app.root_path, "nova_memory.db")
+
+    with sqlite3.connect(db_path) as db:
+        cursor = db.execute(
+            "DELETE FROM memories WHERE id = ?",
+            (memory_id,)
+        )
+        db.commit()
+
+        if cursor.rowcount == 0:
+            return jsonify({"error": "Memory not found"}), 404
+
+    return jsonify({"message": "Memory deleted successfully"})
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)

@@ -1,0 +1,15 @@
+{
+  "active": true,
+  "queue": [],
+  "current_item": "Episode_02",
+  "stage": "ingesting",
+  "progress": 20,
+  "message": "Processing (1 at a time): Episode_02",
+  "last_output": {
+    "id": 1,
+    "title": "Episode_01",
+    "summary": "Episode 'Episode_01' analyze aur store kiya gaya.",
+    "processed_at": 1795643286.6833396
+  },
+  "updated_at": 1795643546.8102815
+}

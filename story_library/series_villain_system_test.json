@@ -1,0 +1,48 @@
+[
+  {
+    "series": "villain_system_test",
+    "part": "part_10_to_20",
+    "source": "https://www.youtube.com/watch?v=83dXNB3oT-8",
+    "continuity": {
+      "relation": "continuation",
+      "trope_bucket": "villain_system"
+    },
+    "notes": {
+      "genre": "Anime Romance / Villain / Business / Drama",
+      "summary": "Jiyang Yan (जियांग यान) ne jiyang group ki bagdor sambhali. Subah uski ma ne use jagaya aur jiyang par (जियांग प्र) ke baare mein baat ki, jo jiansi cosmetics company ko jiyang parivar jaisa hi manta hai. Jiyang Yan ne isse inkaar kiya aur bataya ki ye jiansi cosmetics hai. Uske baad, jiyang ma ne use chen weimin (चेन वेइमिन) se milane ki baat ki jo jiyang group ka purana aur vishwasniya sadasya tha, par chen weimin ne fraud karke group ko nuksan pahunchaya tha. Jiyang Yan ne chen weimin ko expose kiya aur use police ke hawale kar diya. Aakhir mein, jiyang yan ne jiyang group ki bagdor apne haath mein le li aur sabhi ko sachai pata chal gayi.",
+      "characters": [
+        {
+          "name": "Jiyang Yan / जियांग यान",
+          "role": "Protagonist / Jiyang Group ke Uttaradhikari",
+          "traits": "Tez, samajhdar, chatur, aur zimmedar"
+        },
+        {
+          "name": "Jiyang Ma / जियांग मा",
+          "role": "Jiyang Yan ki Ma",
+          "traits": "Snehlil, samajhdar, aur apne bete ki fikar karne wali"
+        },
+        {
+          "name": "Chen Weimin / चेन वेइमिन",
+          "role": "Vitta Vibhag ka Manager / Purana Sadasya",
+          "traits": "Dhokhebaaz, lalachu, aur bhrasht"
+        },
+        {
+          "name": "Zhao Gan / झाओ गन",
+          "role": "Supervising Bureau ki Captain",
+          "traits": "Pratibhashali, sakht, aur imaandar"
+        }
+      ],
+      "plot_points": [
+        "Jiyang Yan ne jiyang group ki bagdor sambhali aur apni ma se baat ki.",
+        "Jiyang ma ne use jiansi cosmetics aur chen weimin ke baare mein bataya.",
+        "Chen weimin vitta vibhag mein farzi khate chala raha tha aur gaban kar raha tha.",
+        "Jiyang Yan ne zhao gan (police) ko bula kar chen weimin ko pakadwa diya.",
+        "Chen weimin ne sabke samne apni galti mani aur rone laga.",
+        "Jiyang Yan ne jiyang group ka poora niyantran apne haath mein le liya aur sabhi ko sachai pata chal gayi."
+      ],
+      "setting": "Ek aadhunik sheher (U City) mein jiyang group ka mukhyalay aur vitta vibhag, din ka samay.",
+      "tone_and_style": "G गंभीर, dramatic, aur suspenseful aawaz mein sunayi gayi ek kahani."
+    },
+    "created_at": "2026-11-28 23:53"
+  }
+]

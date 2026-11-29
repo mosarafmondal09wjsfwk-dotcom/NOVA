@@ -1,0 +1,255 @@
+let recognition;
+let isSpeaking = false;
+let recognitionActive = false;
+let ignoreSpeechUntil = 0;
+let shouldListen = false;
+let restartTimer;
+
+async function sendMessage() {
+    const input = document.getElementById("message");
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    addMessage("You", message);
+    input.value = "";
+
+    try {
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({message})
+        });
+
+        const data = await response.json();
+        addMessage("NOVA", data.reply);
+        speak(data.reply);
+    } catch (error) {
+        addMessage("NOVA", "Server se connection nahi ho raha.");
+    }
+}
+
+function addMessage(sender, message) {
+    const chat = document.getElementById("chat");
+    const item = document.createElement("div");
+    item.className = "message";
+    item.textContent = sender + ": " + message;
+    chat.appendChild(item);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(message) {
+    if (!("speechSynthesis" in window)) return;
+
+    isSpeaking = true;
+    window.speechSynthesis.cancel();
+
+    const voice = new SpeechSynthesisUtterance(message);
+    voice.lang = "hi-IN";
+    voice.rate = 1;
+
+    voice.onend = () => {
+        isSpeaking = false;
+        ignoreSpeechUntil = Date.now() + 1200;
+        if (shouldListen && !recognitionActive) {
+            clearTimeout(restartTimer);
+            restartTimer = setTimeout(startRecognition, 800);
+        }
+    };
+
+    voice.onerror = () => {
+        isSpeaking = false;
+        ignoreSpeechUntil = Date.now() + 1200;
+        if (shouldListen && !recognitionActive) {
+            clearTimeout(restartTimer);
+            restartTimer = setTimeout(startRecognition, 800);
+        }
+    };
+
+    window.speechSynthesis.speak(voice);
+}
+
+function startRecognition() {
+    if (!recognition || !shouldListen || isSpeaking || recognitionActive) return;
+
+    try {
+        recognition.start();
+    } catch (error) {
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(startRecognition, 1200);
+    }
+}
+
+function startListening() {
+    const Recognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!Recognition) {
+        document.getElementById("voiceStatus").textContent =
+            "Is browser mein voice recognition available nahi hai.";
+        return;
+    }
+
+    if (shouldListen) {
+        holdListening();
+        return;
+    }
+
+    if (!recognition) {
+        recognition = new Recognition();
+        recognition.lang = "hi-IN";
+        recognition.continuous = true;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 5;
+
+        recognition.onstart = () => {
+            recognitionActive = true;
+            document.getElementById("voiceStatus").textContent =
+                "NOVA aapki baat sun rahi hai...";
+            updateVoiceButton();
+        };
+
+        recognition.onresult = (event) => {
+            const result = event.results[event.results.length - 1];
+            if (result.isFinal && !isSpeaking && shouldListen && Date.now() > ignoreSpeechUntil) {
+                document.getElementById("message").value =
+                    result[0].transcript;
+                sendMessage();
+            }
+        };
+
+        recognition.onerror = () => {
+            document.getElementById("voiceStatus").textContent =
+                "Microphone ya voice connection check karein.";
+        };
+
+        recognition.onend = () => {
+            recognitionActive = false;
+            if (shouldListen && !isSpeaking) {
+                clearTimeout(restartTimer);
+                restartTimer = setTimeout(startRecognition, 700);
+            }
+        };
+    }
+
+    shouldListen = true;
+    startRecognition();
+    updateVoiceButton();
+}
+
+function holdListening() {
+    shouldListen = false;
+    clearTimeout(restartTimer);
+    if (recognition) recognition.stop();
+    document.getElementById("voiceStatus").textContent =
+        "NOVA HOLD par hai. Abhi nahi sun rahi.";
+    updateVoiceButton();
+}
+
+function resumeListening() {
+    startListening();
+}
+
+function updateVoiceButton() {
+    const button = document.getElementById("voiceButton");
+    if (!button) return;
+    button.textContent = shouldListen ? "⏸ HOLD" : "🎙️ RESUME";
+}
+
+async function updateSystemPanels() {
+    try {
+        const response = await fetch("/system-status");
+        if (!response.ok) throw new Error("System status unavailable");
+
+        const data = await response.json();
+
+        const battery = document.getElementById("battery");
+        const cpu = document.getElementById("cpu");
+        const cpuBar = document.getElementById("cpuBar");
+        const memory = document.getElementById("memory");
+        const memoryBar = document.getElementById("memoryBar");
+        const storage = document.getElementById("storage");
+        const storageBar = document.getElementById("storageBar");
+        const network = document.getElementById("network");
+
+        if (cpu && data.cpu && !data.cpu.error) {
+            cpu.textContent = String(data.cpu.usage_percent) + "%";
+            if (cpuBar) cpuBar.style.width = String(Math.min(100, Math.max(0, data.cpu.usage_percent))) + "%";
+        }
+
+        if (memory && data.ram && !data.ram.error) {
+            memory.textContent =
+                `${data.ram.used_gb} / ${data.ram.total_gb} GB (${data.ram.usage_percent}%)`;
+            if (memoryBar) memoryBar.style.width = `${Math.min(100, Math.max(0, data.ram.usage_percent))}%`;
+        }
+
+        if (storage && data.storage && !data.storage.error) {
+            storage.textContent =
+                `${data.storage.used_gb} / ${data.storage.total_gb} GB (${data.storage.usage_percent}%)`;
+            if (storageBar) storageBar.style.width = `${Math.min(100, Math.max(0, data.storage.usage_percent))}%`;
+        }
+
+        if (battery && data.battery && data.battery.percentage !== undefined) {
+            battery.textContent = String(data.battery.percentage) + "% · " + data.battery.status + " · " + data.battery.temperature + "°C";
+        }
+
+        if (network) {
+            network.textContent = navigator.onLine ? "Online" : "Offline";
+        }
+
+    } catch (error) {
+        console.log("NOVA system panel:", error.message);
+    }
+}
+
+document.getElementById("message").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+});
+
+updateSystemPanels();
+setInterval(updateSystemPanels, 5000);
+
+async function showMemories() {
+    try {
+        const response = await fetch("/memory");
+        if (!response.ok) throw new Error("Memory load failed");
+
+        const data = await response.json();
+
+        if (!data.memories.length) {
+            addMessage("NOVA", "Abhi meri memory khaali hai.");
+            return;
+        }
+
+        addMessage("NOVA", "Mujhe ye baatein yaad hain:");
+
+        data.memories.forEach((memory, index) => {
+            addMessage("Memory " + (index + 1), memory.content);
+        });
+    } catch (error) {
+        addMessage("NOVA", "Memory load nahi ho paayi.");
+    }
+}
+
+function openApps() {
+    const choice = prompt("NOVA OPEN APPS\n\n1. Settings\n2. Dialer\n3. Camera\n\nNumber enter karein:");
+    const actions = {
+        "1": "android.settings.SETTINGS",
+        "2": "android.intent.action.DIAL",
+        "3": "android.media.action.IMAGE_CAPTURE"
+    };
+
+    if (!choice) return;
+
+    const action = actions[choice.trim()];
+    if (!action) {
+        addMessage("NOVA", "Invalid choice.");
+        return;
+    }
+
+    window.location.href = "intent://#Intent;action=" + action + ";end";
+}
+
+window.addEventListener('load', startListening);

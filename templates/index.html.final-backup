@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080000">
+<title>NOVA - Personal AI Assistant</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="dashboard">
+
+<header class="topbar">
+  <div class="brand">
+    <h1>NOVA</h1>
+    <span>YOUR PERSONAL AI ASSISTANT</span>
+  </div>
+  <div class="system-status">
+    <span class="online-dot"></span>
+    <span id="status">SYSTEM ONLINE</span>
+  </div>
+</header>
+
+<main class="main-grid">
+
+<aside class="side-panel left-panel">
+  <h2>SYSTEM MONITOR</h2>
+  <div class="monitor-item"><span>Battery</span><strong id="battery">--</strong></div>
+  <div class="monitor-item"><span>CPU</span><strong id="cpu">--</strong></div>
+  <div class="progress-track"><div id="cpuBar" class="progress-fill"></div></div>
+  <div class="monitor-item"><span>Memory</span><strong id="memory">--</strong></div>
+  <div class="progress-track"><div id="memoryBar" class="progress-fill"></div></div>
+  <div class="monitor-item"><span>Storage</span><strong id="storage">--</strong></div>
+  <div class="progress-track"><div id="storageBar" class="progress-fill"></div></div>
+  <div class="monitor-item"><span>Network</span><strong id="network">Checking...</strong></div>
+
+  <h2>QUICK ACCESS</h2>
+  <button onclick="openApps()">📱 OPEN APPS<small>View and access phone apps</small></button>
+  <button onclick="addMessage('NOVA','Search feature coming soon.')">🔎 AI SEARCH<small>Search and find information</small></button>
+  <button onclick="addMessage('NOVA','Music control feature coming soon.')">🎵 MUSIC<small>Music playback controls</small></button>
+  <button onclick="addMessage('NOVA','Phone controls coming soon.')">📞 PHONE CONTROL<small>Access approved phone actions</small></button>
+</aside>
+
+<section class="center-panel">
+  <div class="avatar-stage">
+    <div class="earth-glow">🌍</div>
+    <img class="avatar-image" src="/static/nova-avatar.png" alt="NOVA AI">
+    <div class="avatar-ring"></div>
+  </div>
+  <h2 id="greeting">HELLO MASTER!</h2>
+  <p class="assistant-subtitle">I AM NOVA · YOUR AI COMPANION</p>
+  <div class="voice-indicator">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span>
+  </div>
+  <p id="voiceStatus">NOVA is ready.</p>
+</section>
+
+<aside class="side-panel right-panel">
+  <h2>SECURITY CENTER</h2>
+  <div class="security-status">🛡️ SECURITY STATUS</div>
+  <p id="securityMessage">Security monitoring is not connected yet.</p>
+
+  <h2>AI CONTROL</h2>
+  <button onclick="showMemories()">🧠 PERSONAL MEMORY<small>View saved information</small></button>
+  <button onclick="addMessage('NOVA','Reminder feature coming soon.')">⏰ REMINDERS<small>Manage reminders and alerts</small></button>
+  <button onclick="addMessage('NOVA','File manager feature coming soon.')">📁 FILES<small>Access your files</small></button>
+  <button onclick="addMessage('NOVA','Settings panel coming soon.')">⚙️ SETTINGS<small>Configure NOVA preferences</small></button>
+</aside>
+
+</main>
+
+<section class="chat-panel">
+  <div id="chat" aria-live="polite">
+    <div class="message nova">NOVA: Hello Master! Main aapki madad ke liye ready hoon.</div>
+  </div>
+  <div class="controls">
+    <input id="message" type="text" placeholder="Talk to NOVA..." autocomplete="off">
+    <button id="sendButton" onclick="sendMessage()">SEND</button>
+    <button id="voiceButton" onclick="startListening()">🎙️ BOLO</button>
+  </div>
+</section>
+
+<footer>NOVA AI SYSTEM · RED NEON INTERFACE</footer>
+</div>
+<script src="/static/script.js"></script>
+</body>
+</html>

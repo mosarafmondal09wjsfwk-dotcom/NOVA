@@ -1,0 +1,60 @@
+[
+  {
+    "series": "villain_system_test",
+    "part": "part_1_to_10",
+    "source": "https://www.youtube.com/watch?v=EEwOCf_-JF4",
+    "continuity": {
+      "relation": "new_story",
+      "trope_bucket": "villain_system"
+    },
+    "notes": {
+      "genre": "fantasy",
+      "summary": "Ek aalishaan presidential suite mein, jiang yan jaagta hai aur use 'Great Villain System' activation ka sandesh milta hai. Vah apne aap ko 'Flower Metropolis' ke Divine Doctor ke chhote bhai ke roop mein paata hai aur 'Villain Points' aur 'System Store' ke baare mein jaanata hai. Usake paas ab 5th-grade martial artist ki shakti aur 1000 Villain Points hain. Vah patni ke roop mein apni badi behan, wanju ko dekhta hai, jo ek cafe mein kaam kar rahi thi aur jise usane apne system ke madhyam se apne bas mein kiya tha. Jiang yan wanju ko pareshan karta hai aur use bank card deta hai jisse usaki dadi ka ilaaj ho sake. Baad mein, jaang yan ke bade bhai, jiang, aur dusre parivaar ke sadasy aate hain, aur kahani aage badhati hai.",
+      "characters": [
+        {
+          "name": "Jiang Yan",
+          "role": "Protagonist / Villain",
+          "traits": [
+            "Ambitious",
+            "Confident",
+            "Martial Artist"
+          ]
+        },
+        {
+          "name": "Wanju",
+          "role": "Jiang Yan's Sister",
+          "traits": [
+            "Beautiful",
+            "Vulnerable",
+            "Supportive"
+          ]
+        },
+        {
+          "name": "Jiang",
+          "role": "Jiang Yan's Older Brother",
+          "traits": [
+            "Arrogant",
+            "Martial Artist"
+          ]
+        },
+        {
+          "name": "Grandpa Qian",
+          "role": "Elderly Patriarch",
+          "traits": [
+            "Strict",
+            "Influential"
+          ]
+        }
+      ],
+      "plot_points": [
+        "Jiang Yan wakes up in a presidential suite and activates the 'Great Villain System'.",
+        "He discovers his new identity and uses Villain Points to enhance his martial arts skills and access the system store.",
+        "Jiang Yan encounters his older sister, Wanju, and helps her with a bank card for their grandmother's medical treatment.",
+        "Jiang Yan and Wanju face various challenges involving their family and other characters in the metropolis."
+      ],
+      "setting": "U City, Flower Metropolis, a modern urban and fantasy setting with luxurious hotels and grand estates.",
+      "tone_and_style": "Dramatic, suspenseful, and narrative-driven storytelling in Roman Hindi, focusing on power dynamics, system activations, and family conflicts."
+    },
+    "created_at": "2026-11-28 23:52"
+  }
+]

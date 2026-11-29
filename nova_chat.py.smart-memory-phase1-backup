@@ -1,0 +1,348 @@
+import sqlite3
+import re
+
+
+def clean_name(value):
+    value = value.strip(" \t\n.,!?;:")
+    value = re.sub(
+        r"\s*(है|होगा|hai|hoga|से बुलाओ|से बुलाना|se bulao|se bulana|कर लो|रख लो)$",
+        "",
+        value,
+        flags=re.IGNORECASE
+    )
+    return value.strip(" \t\n.,!?;:")
+
+
+def normalize_text(value):
+    return re.sub(r"\s+", " ", str(value)).strip()
+
+
+def get_memories(db_path, limit=100):
+    with sqlite3.connect(db_path) as db:
+        return db.execute(
+            "SELECT id, content FROM memories ORDER BY id DESC LIMIT ?",
+            (limit,)
+        ).fetchall()
+
+
+def save_memory(db_path, content):
+    content = normalize_text(content)
+
+    if not content:
+        return False
+
+    with sqlite3.connect(db_path) as db:
+        rows = db.execute(
+            "SELECT content FROM memories ORDER BY id DESC LIMIT 500"
+        ).fetchall()
+
+        for row in rows:
+            if normalize_text(row[0]).casefold() == content.casefold():
+                return False
+
+        category = categorize_memory(content)
+        db.execute(
+            "INSERT INTO memories (content, category) VALUES (?, ?)",
+            (content, category)
+        )
+
+    return True
+
+
+def get_user_name(db_path):
+    for _, content in get_memories(db_path, 500):
+        match = re.match(r"मेरा नाम\s+(.+)", content.strip())
+
+        if match:
+            name = clean_name(match.group(1))
+            if name:
+                return name
+
+    return None
+
+
+def categorize_memory(content):
+    text = content.casefold()
+
+    if "मेरा नाम" in text or "my name" in text or "call me" in text:
+        return "Personal information"
+
+    if any(word in text for word in [
+        "nova", "project", "app", "coding", "code",
+        "assistant", "प्रोजेक्ट", "ऐप", "कोड"
+    ]):
+        return "NOVA project"
+
+    if any(word in text for word in [
+        "pasand", "favourite", "favorite", "like",
+        "पसंद", "अच्छा लगता"
+    ]):
+        return "Interests and preferences"
+
+    if any(word in text for word in [
+        "करना है", "योजना", "plan", "goal", "लक्ष्य",
+        "baad mein", "later"
+    ]):
+        return "Plans and goals"
+
+    return "Other memories"
+
+
+def get_relevant_memories(db_path, message):
+    stop_words = {
+        "mujhe", "mera", "meri", "mere", "hai", "hain",
+        "kya", "kaise", "ka", "ki", "ke", "aur",
+        "the", "this", "that", "what", "when", "where",
+        "you", "your", "are", "is", "do", "does",
+        "मुझे", "मेरा", "मेरी", "मेरे", "है", "हैं",
+        "क्या", "कैसे", "और", "का", "की", "के"
+    }
+
+    words = set(
+        re.findall(r"[a-zA-Z]+|[\u0900-\u097F]+", message.lower())
+    )
+
+    words = {
+        word for word in words
+        if len(word) > 2 and word not in stop_words
+    }
+
+    if not words:
+        return []
+
+    results = []
+
+    for _, content in get_memories(db_path, 500):
+        if content.startswith("मेरा नाम "):
+            continue
+
+        saved_words = set(
+            re.findall(r"[a-zA-Z]+|[\u0900-\u097F]+", content.lower())
+        )
+
+        score = len(words.intersection(saved_words))
+
+        if score:
+            results.append((score, content))
+
+    results.sort(key=lambda item: item[0], reverse=True)
+
+    return [content for _, content in results[:5]]
+
+
+def remember_preference(text, lower, db_path):
+    patterns = [
+        r"मुझे\s+(.+?)\s+पसंद\s+है",
+        r"mujhe\s+(.+?)\s+pasand\s+hai",
+        r"i like\s+(.+)",
+        r"my favourite(?:\s+planet)?\s+is\s+(.+)",
+        r"my favorite(?:\s+planet)?\s+is\s+(.+)",
+        r"(.+?)\s+is\s+my favourite(?:\s+planet)?",
+        r"(.+?)\s+is\s+my favorite(?:\s+planet)?",
+        r"(.+?)\s+mera favourite(?:\s+planet)?\s+hai",
+        r"(.+?)\s+mera favorite(?:\s+planet)?\s+hai",
+        r"मेरा पसंदीदा(?:\s+ग्रह)?\s+(.+?)\s+है",
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            subject = match.group(1).strip(" .,!?:")
+            subject = re.sub(
+                r"^(planet|grah|ग्रह)\s+",
+                "",
+                subject,
+                flags=re.IGNORECASE
+            )
+
+            if subject and len(subject) <= 150:
+                content = "मुझे " + subject + " पसंद है"
+                save_memory(db_path, content)
+                return subject
+
+    return None
+
+def format_memories(db_path):
+    with sqlite3.connect(db_path) as db:
+        rows = db.execute(
+            "SELECT id, content, category FROM memories ORDER BY id DESC LIMIT 200"
+        ).fetchall()
+
+    if not rows:
+        return "Abhi meri memory khaali hai."
+
+    current_name = get_user_name(db_path)
+    memories = []
+
+    if current_name:
+        memories.append("Current naam: " + current_name)
+
+    seen = set()
+
+    for _, content, category in rows:
+        if content.startswith("मेरा नाम "):
+            continue
+
+        key = normalize_text(content).casefold()
+
+        if key in seen:
+            continue
+
+        seen.add(key)
+        category = category or categorize_memory(content)
+        memories.append(category + ": " + content)
+
+        if len(memories) >= 12:
+            break
+
+    if not memories:
+        return "Abhi meri memory mein koi aur baat save nahi hai."
+
+    return "Mujhe tumhare baare mein ye baatein yaad hain: " + ". ".join(memories)
+
+def process_message(message, db_path):
+    text = str(message).strip()
+    lower = text.lower()
+
+    if not text:
+        return "Main sun rahi hoon. Tum kya kehna chahte ho?"
+
+    name = get_user_name(db_path)
+
+    # Naam poochhna
+    name_questions = [
+        "mera naam kya hai",
+        "मेरा नाम क्या है",
+        "what is my name",
+        "do you know my name",
+        "मुझे किस नाम से बुलाती"
+    ]
+
+    if any(question in lower for question in name_questions):
+        if name:
+            return "Tumhara naam " + name + " hai. Maine ise yaad rakha hai."
+
+        return "Abhi mujhe tumhara naam nahi pata. Tum apna naam bata sakte ho."
+
+    # Naam save ya update karna
+    name_patterns = [
+        r"मेरा नाम\s+(.+)",
+        r"mera naam\s+(.+)",
+        r"my name is\s+(.+)",
+        r"call me\s+(.+)"
+    ]
+
+    for pattern in name_patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            new_name = clean_name(match.group(1))
+
+            if new_name and len(new_name) <= 60:
+                if new_name.casefold() == (name or "").casefold():
+                    return "Mujhe tumhara naam " + name + " yaad hai. Main tumhe isi naam se bulaungi."
+
+                save_memory(db_path, "मेरा नाम " + new_name)
+                return "Theek hai " + new_name + "! Ab main tumhe isi naam se bulaungi."
+
+    # User ke kehne par memory save karna
+    save_phrases = [
+        "yaad rakhna", "yaad rakh lo",
+        "याद रखना", "याद रखो", "याद रख लो",
+        "सेव कर लो", "सेव करो", "सेव कर लेना",
+        "remember that", "remember"
+    ]
+
+    for phrase in sorted(save_phrases, key=len, reverse=True):
+        if phrase in lower:
+            content = text[lower.index(phrase) + len(phrase):].strip(" ,.!:")
+
+            if not content:
+                return "Kya yaad rakhna hai? Mujhe batao."
+
+            if len(content) > 2000:
+                return "Ye baat bahut lambi hai. Ise thoda chhota karke bhejo."
+
+            if save_memory(db_path, content):
+                return "Theek hai! Maine yaad rakh liya: " + content
+
+            return "Ye baat pehle se meri memory mein hai."
+
+    # Memory recall
+    recall_phrases = [
+        "yaad dilao", "kya yaad hai",
+        "meri baatein yaad", "what do you remember",
+        "मुझे क्या याद है", "याद दिलाओ",
+        "क्या याद है", "मुझे याद दिलाओ",
+        "मेरी बातें याद दिलाओ", "meri memory",
+        "मेरी मेमोरी"
+    ]
+
+    if any(phrase in lower for phrase in recall_phrases):
+        return format_memories(db_path)
+
+    # Preference save
+    preference = remember_preference(text, lower, db_path)
+
+    if preference:
+        return "Achha! Tumhe " + preference + " pasand hai. Main ise yaad rakhungi."
+
+    # Greetings
+    greetings = [
+        "नमस्ते", "नमस्कार", "हेलो", "हाय",
+        "hello", "hi", "hey", "good morning",
+        "good evening", "good night"
+    ]
+
+    if any(
+        lower == word
+        or lower.startswith(word + " ")
+        or lower.startswith(word + ",")
+        for word in greetings
+    ):
+        if name:
+            return "Hello " + name + "! Main NOVA hoon. Tumse baat karke achha laga. Aaj kya chal raha hai?"
+
+        return "Hello! Main NOVA hoon. Tumse milkar achha laga. Tumhara naam kya hai?"
+
+    # NOVA ki pehchaan
+    if any(q in lower for q in [
+        "tum kaun ho", "तुम कौन हो",
+        "who are you", "apna introduction"
+    ]):
+        return "Main NOVA hoon, tumhari digital companion. Main tumhari baatein samajhna, yaad rakhna aur dheere-dheere behtar saathi banna seekh rahi hoon."
+
+    # NOVA ka haal
+    if any(q in lower for q in [
+        "kaisi ho", "कैसी हो", "how are you",
+        "kya kar rahi ho", "क्या कर रही हो"
+    ]):
+        return "Main yahin hoon, tumhari baat sun rahi hoon. Tum batao, aaj tumhara din kaisa raha?"
+
+    # Mars
+    if "mars" in lower or "मंगल" in lower:
+        if any(q in lower for q in [
+            "pasand", "favourite", "favorite", "पसंद"
+        ]):
+            return "Mujhe yaad hai tumhe Mars pasand hai. Mars ko Red Planet bhi kehte hain. Iska laal rang iron oxide ki wajah se hota hai."
+
+        return "Mars hamare Solar System ka chautha planet hai. Ise Red Planet kehte hain. Ye ek rocky planet hai."
+
+    # Space
+    if any(q in lower for q in [
+        "space", "अंतरिक्ष", "universe", "ब्रह्मांड"
+    ]):
+        return "Space bahut vishal hai. Ismein stars, planets, galaxies aur bahut si unexplored cheezein hain. Tumhe space pasand hai, ye mujhe yaad hai!"
+
+    # Relevant memories
+    relevant = get_relevant_memories(db_path, text)
+
+    if relevant:
+        return "Tumhari pehle ki baat mujhe yaad aa rahi hai: " + ". ".join(relevant[:3]) + ". Iske baare mein aur bataoge?"
+
+    # Clarification
+    if name:
+        return "Main tumhari baat samajhne ki koshish kar rahi hoon, " + name + ". Kya tum ise thoda aur samjha sakte ho?"
+
+    return "Main tumhari baat samajhne ki koshish kar rahi hoon. Kya tum ise thoda aur samjha sakte ho?"

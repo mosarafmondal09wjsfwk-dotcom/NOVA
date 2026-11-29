@@ -1,0 +1,63 @@
+from flask import Flask, render_template, request, jsonify
+from dotenv import load_dotenv
+import os
+import shutil
+
+load_dotenv()
+
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    data = request.get_json() or {}
+    message = data.get("message", "")
+    reply = "Hello! Main NOVA hoon. Aapne kaha: " + message
+    return jsonify({"reply": reply})
+
+@app.route("/system-status")
+def system_status():
+    # RAM information from Android/Linux
+    memory = {}
+    try:
+        with open("/proc/meminfo", "r") as file:
+            for line in file:
+                key, value = line.split(":", 1)
+                memory[key] = int(value.strip().split()[0])
+
+        total_ram = memory.get("MemTotal", 0)
+        available_ram = memory.get("MemAvailable", 0)
+        used_ram = total_ram - available_ram
+
+        ram = {
+            "total_gb": round(total_ram / 1048576, 2),
+            "used_gb": round(used_ram / 1048576, 2),
+            "available_gb": round(available_ram / 1048576, 2),
+            "usage_percent": round(used_ram / total_ram * 100, 1)
+            if total_ram else 0
+        }
+    except Exception:
+        ram = {"error": "RAM information unavailable"}
+
+    # Storage information
+    try:
+        disk = shutil.disk_usage(os.path.expanduser("~"))
+        storage = {
+            "total_gb": round(disk.total / 1e9, 1),
+            "used_gb": round(disk.used / 1e9, 1),
+            "free_gb": round(disk.free / 1e9, 1),
+            "usage_percent": round(disk.used / disk.total * 100, 1)
+        }
+    except Exception:
+        storage = {"error": "Storage information unavailable"}
+
+    return jsonify({
+        "ram": ram,
+        "storage": storage
+    })
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)
